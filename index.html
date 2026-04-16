@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lista de Tarefas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    .container {
+      background-color: #ffffff;
+      width: 100%;
+      max-width: 540px;
+      border-radius: 8px;
+      padding: 32px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      font-size: 22px;
+      color: #222;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    /* Formulário */
+    .form-area {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .form-area input,
+    .form-area textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: Arial, sans-serif;
+      outline: none;
+      resize: none;
+    }
+
+    .form-area input:focus,
+    .form-area textarea:focus {
+      border-color: #555;
+    }
+
+    .form-area textarea {
+      height: 70px;
+      color: #555;
+    }
+
+    .form-area button {
+      padding: 10px;
+      background-color: #333;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .form-area button:hover {
+      background-color: #555;
+    }
+
+    /* Abas */
+    .abas {
+      display: flex;
+      border-bottom: 2px solid #eee;
+      margin-bottom: 16px;
+    }
+
+    .aba {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      font-size: 13px;
+      color: #888;
+      cursor: pointer;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .aba:hover {
+      color: #444;
+    }
+
+    .aba.ativa {
+      color: #222;
+      border-bottom: 2px solid #333;
+      font-weight: bold;
+    }
+
+    /* Contador */
+    .contador {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    /* Lista */
+    ul {
+      list-style: none;
+    }
+
+    li.tarefa-item {
+      padding: 12px 0;
+      border-bottom: 1px solid #eee;
+    }
+
+    li.tarefa-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Linha principal da tarefa */
+    .tarefa-topo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    li input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      cursor: pointer;
+      accent-color: #333;
+      flex-shrink: 0;
+    }
+
+    .texto-tarefa {
+      flex: 1;
+      font-size: 14px;
+      color: #333;
+      font-weight: bold;
+    }
+
+    li.concluida .texto-tarefa {
+      text-decoration: line-through;
+      color: #aaa;
+      font-weight: normal;
+    }
+
+    /* Descrição */
+    .descricao-tarefa {
+      font-size: 13px;
+      color: #777;
+      margin-top: 5px;
+      margin-left: 27px;
+      line-height: 1.4;
+    }
+
+    li.concluida .descricao-tarefa {
+      color: #bbb;
+      text-decoration: line-through;
+    }
+
+    /* Botão remover */
+    .btn-acao {
+      background: none;
+      border: none;
+      color: #bbb;
+      font-size: 18px;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+
+    .btn-acao:hover {
+      color: #e44;
+    }
+
+    /* Mensagem lista vazia */
+    .vazia {
+      text-align: center;
+      color: #bbb;
+      font-size: 14px;
+      padding: 24px 0;
+      list-style: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Lista de Tarefas</h1>
+
+    <!-- Formulário de cadastro -->
+    <div class="form-area">
+      <input
+        type="text"
+        id="inputTitulo"
+        placeholder="Título da tarefa..."
+        maxlength="80"
+      >
+      <textarea
+        id="inputDescricao"
+        placeholder="Descrição (opcional)..."
+        maxlength="300"
+      ></textarea>
+      <button onclick="adicionarTarefa()">Adicionar</button>
+    </div>
+
+    <!-- Abas de filtro -->
+    <div class="abas">
+      <button class="aba ativa" onclick="mudarAba('todas', this)">Todas</button>
+      <button class="aba" onclick="mudarAba('pendentes', this)">Pendentes</button>
+      <button class="aba" onclick="mudarAba('concluidas', this)">Concluídas</button>
+    </div>
+
+    <!-- Contador -->
+    <p class="contador" id="contador">0 tarefa(s) | 0 concluída(s)</p>
+
+    <!-- Lista de tarefas -->
+    <ul id="listaTarefas"></ul>
+  </div>
+
+  <script>
+    // Array que guarda todas as tarefas
+    let tarefas = [];
+
+    // Aba atualmente selecionada
+    let abaAtiva = 'todas';
+
+    // Adiciona uma nova tarefa ao array
+    function adicionarTarefa() {
+      const titulo = document.getElementById('inputTitulo').value.trim();
+      const descricao = document.getElementById('inputDescricao').value.trim();
+
+      if (titulo === '') {
+        alert('Por favor, informe o título da tarefa.');
+        return;
+      }
+
+      tarefas.push({
+        titulo: titulo,
+        descricao: descricao,
+        concluida: false
+      });
+
+      document.getElementById('inputTitulo').value = '';
+      document.getElementById('inputDescricao').value = '';
+      document.getElementById('inputTitulo').focus();
+
+      renderizar();
+    }
+
+    // Alterna o status concluída/pendente de uma tarefa pelo índice
+    function alternarStatus(index) {
+      tarefas[index].concluida = !tarefas[index].concluida;
+      renderizar();
+    }
+
+    // Remove uma tarefa do array pelo índice
+    function removerTarefa(index) {
+      tarefas.splice(index, 1);
+      renderizar();
+    }
+
+    // Atualiza a aba ativa e re-renderiza a lista
+    function mudarAba(aba, botao) {
+      abaAtiva = aba;
+      document.querySelectorAll('.aba').forEach(btn => btn.classList.remove('ativa'));
+      botao.classList.add('ativa');
+      renderizar();
+    }
+
+    // Filtra as tarefas conforme a aba ativa
+    // Mantém o indexOriginal para que alternarStatus e removerTarefa
+    // operem sempre no array original 'tarefas'
+    function filtrarTarefas() {
+      return tarefas
+        .map((tarefa, index) => ({ tarefa, indexOriginal: index }))
+        .filter(({ tarefa }) => {
+          if (abaAtiva === 'pendentes')  return !tarefa.concluida;
+          if (abaAtiva === 'concluidas') return  tarefa.concluida;
+          return true; // aba 'todas'
+        });
+    }
+
+    // Reconstrói a lista na tela com base no filtro atual
+    function renderizar() {
+      const lista    = document.getElementById('listaTarefas');
+      const contador = document.getElementById('contador');
+
+      lista.innerHTML = '';
+
+      const tarefasFiltradas = filtrarTarefas();
+
+      if (tarefasFiltradas.length === 0) {
+        // Exibe mensagem adequada para cada aba
+        const li = document.createElement('li');
+        li.className = 'vazia';
+        if      (abaAtiva === 'pendentes')  li.textContent = 'Nenhuma tarefa pendente.';
+        else if (abaAtiva === 'concluidas') li.textContent = 'Nenhuma tarefa concluída.';
+        else                                li.textContent = 'Nenhuma tarefa cadastrada.';
+        lista.appendChild(li);
+
+      } else {
+        tarefasFiltradas.forEach(({ tarefa, indexOriginal }) => {
+
+          // Item da lista
+          const li = document.createElement('li');
+          li.className = 'tarefa-item' + (tarefa.concluida ? ' concluida' : '');
+
+          // Linha do topo: checkbox + título + botão remover
+          const topo = document.createElement('div');
+          topo.className = 'tarefa-topo';
+
+          const checkbox = document.createElement('input');
+          checkbox.type    = 'checkbox';
+          checkbox.checked = tarefa.concluida;
+          checkbox.onchange = () => alternarStatus(indexOriginal);
+
+          const spanTitulo = document.createElement('span');
+          spanTitulo.className   = 'texto-tarefa';
+          spanTitulo.textContent = tarefa.titulo;
+
+          const btnRemover = document.createElement('button');
+          btnRemover.className   = 'btn-acao';
+          btnRemover.textContent = '×';
+          btnRemover.title       = 'Remover tarefa';
+          btnRemover.onclick     = () => removerTarefa(indexOriginal);
+
+          topo.appendChild(checkbox);
+          topo.appendChild(spanTitulo);
+          topo.appendChild(btnRemover);
+          li.appendChild(topo);
+
+          // Descrição — renderizada somente se existir
+          if (tarefa.descricao) {
+            const descricao = document.createElement('p');
+            descricao.className   = 'descricao-tarefa';
+            descricao.textContent = tarefa.descricao;
+            li.appendChild(descricao);
+          }
+
+          lista.appendChild(li);
+        });
+      }
+
+      // Contador sempre baseado no array completo, não no filtro
+      const concluidas = tarefas.filter(t => t.concluida).length;
+      contador.textContent = `${tarefas.length} tarefa(s) | ${concluidas} concluída(s)`;
+    }
+
+    // Permite adicionar tarefa pressionando Enter no campo de título
+    document.getElementById('inputTitulo').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') adicionarTarefa();
+    });
+
+    // Inicializa a lista ao carregar a página
+    renderizar();
+  </script>
+
+</body>
+</html>
